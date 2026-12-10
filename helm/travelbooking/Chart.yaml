@@ -1,0 +1,6 @@
+apiVersion: v2
+name: travelbooking
+description: Elsewhere travel booking platform services and local data dependencies
+version: 0.1.0
+appVersion: "1.0.0"
+type: application

@@ -1,0 +1,65 @@
+server:
+  port: ${SERVER_PORT:8080}
+spring:
+  application:
+    name: api-gateway
+  config:
+    import: optional:configserver:${SPRING_CLOUD_CONFIG_URI:http://localhost:8888}
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: false
+      routes:
+        - id: user-service
+          uri: lb://user-service
+          predicates: [Path=/api/users/**]
+          filters:
+            - name: CircuitBreaker
+              args: { name: users, fallbackUri: forward:/fallback/users }
+        - id: search-service
+          uri: lb://search-service
+          predicates: [Path=/api/search/**]
+          filters:
+            - name: CircuitBreaker
+              args: { name: search, fallbackUri: forward:/fallback/search }
+        - id: booking-service
+          uri: lb://booking-service
+          predicates: [Path=/api/bookings/**]
+          filters:
+            - name: CircuitBreaker
+              args: { name: bookings, fallbackUri: forward:/fallback/bookings }
+        - id: payment-service
+          uri: lb://payment-service
+          predicates: [Path=/api/payments/**]
+          filters:
+            - name: CircuitBreaker
+              args: { name: payments, fallbackUri: forward:/fallback/payments }
+        - id: notification-service
+          uri: lb://notification-service
+          predicates: [Path=/api/notifications/**]
+          filters:
+            - name: CircuitBreaker
+              args: { name: notifications, fallbackUri: forward:/fallback/notifications }
+security:
+  jwt:
+    secret: ${JWT_SECRET:local-only-change-this-secret-32chars}
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+resilience4j:
+  circuitbreaker:
+    instances:
+      users: { sliding-window-size: 10, failure-rate-threshold: 50, wait-duration-in-open-state: 10s }
+      search: { sliding-window-size: 10, failure-rate-threshold: 50, wait-duration-in-open-state: 10s }
+      bookings: { sliding-window-size: 10, failure-rate-threshold: 50, wait-duration-in-open-state: 10s }
+      payments: { sliding-window-size: 10, failure-rate-threshold: 50, wait-duration-in-open-state: 10s }
+      notifications: { sliding-window-size: 10, failure-rate-threshold: 50, wait-duration-in-open-state: 10s }
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,gateway

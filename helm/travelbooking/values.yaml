@@ -1,0 +1,79 @@
+global:
+  imageRegistry: ""
+  imageTag: "latest"
+  imagePullPolicy: IfNotPresent
+  postgresUser: travel
+  postgresPassword: "change-me-before-deploy"
+  jwtSecret: "change-me-before-deploy-32-characters"
+  domain: "travel.example.com"
+  letsEncryptEmail: "ops@example.com"
+
+services:
+  frontend:
+    port: 80
+    replicas: 2
+    healthPath: /
+    resources: { requests: { cpu: 100m, memory: 128Mi }, limits: { cpu: 500m, memory: 256Mi } }
+  api-gateway:
+    port: 8080
+    replicas: 2
+    healthPath: /actuator/health
+    resources: { requests: { cpu: 200m, memory: 384Mi }, limits: { cpu: 1000m, memory: 768Mi } }
+  user-service:
+    port: 3001
+    replicas: 2
+    healthPath: /actuator/health
+    resources: { requests: { cpu: 150m, memory: 320Mi }, limits: { cpu: 750m, memory: 640Mi } }
+  search-service:
+    port: 3002
+    replicas: 2
+    healthPath: /actuator/health
+    resources: { requests: { cpu: 150m, memory: 320Mi }, limits: { cpu: 750m, memory: 640Mi } }
+  booking-service:
+    port: 3003
+    replicas: 2
+    healthPath: /actuator/health
+    resources: { requests: { cpu: 200m, memory: 384Mi }, limits: { cpu: 1000m, memory: 768Mi } }
+  payment-service:
+    port: 3004
+    replicas: 2
+    healthPath: /actuator/health
+    resources: { requests: { cpu: 150m, memory: 320Mi }, limits: { cpu: 750m, memory: 640Mi } }
+  notification-service:
+    port: 3005
+    replicas: 2
+    healthPath: /actuator/health
+    resources: { requests: { cpu: 100m, memory: 256Mi }, limits: { cpu: 500m, memory: 512Mi } }
+  discovery-server:
+    port: 8761
+    replicas: 1
+    healthPath: /actuator/health
+    resources: { requests: { cpu: 100m, memory: 256Mi }, limits: { cpu: 500m, memory: 512Mi } }
+  config-server:
+    port: 8888
+    replicas: 1
+    healthPath: /actuator/health
+    resources: { requests: { cpu: 100m, memory: 256Mi }, limits: { cpu: 500m, memory: 512Mi } }
+
+postgres:
+  enabled: true
+  storage: 20Gi
+  image: postgres:15-alpine
+redis:
+  enabled: true
+  image: redis:7-alpine
+kafka:
+  enabled: true
+  image: apache/kafka:3.9.0
+
+ingress:
+  enabled: true
+  className: nginx
+  tlsSecret: travelbooking-tls
+  annotations: {}
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 70

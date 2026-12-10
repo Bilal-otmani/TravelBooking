@@ -1,0 +1,161 @@
+<main class="page-shell">
+  <header class="topbar">
+    <a class="wordmark" href="#top" aria-label="Elsewhere home">
+      <span class="brand-mark" aria-hidden="true">e</span>
+      <span>elsewhere<span class="wordmark-period">.</span></span>
+    </a>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a class="nav-active" href="#discover">Discover</a>
+      <a href="#offers">Journeys</a>
+      <a href="#why">Our story</a>
+    </nav>
+    <button class="account-button" type="button" aria-label="Open your account" (click)="authOpen.set(true)">
+      <span class="account-icon" aria-hidden="true">↗</span>
+      <span>{{ accountEmail() || 'Sign in' }}</span>
+    </button>
+  </header>
+
+  <section class="hero" id="top" aria-labelledby="hero-title">
+    <div class="hero-image" role="img" aria-label="Coastal cliffs above a quiet blue ocean"></div>
+    <div class="hero-shade"></div>
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="eyebrow-line"></span> FOR THE LONG WAY ROUND</p>
+      <h1 id="hero-title">Go where<br>you <em>feel</em> something.</h1>
+      <p class="hero-description">Thoughtful trips, found in the spaces between the highlights.</p>
+      <a class="text-link" href="#discover">Find your elsewhere <span aria-hidden="true">↓</span></a>
+    </div>
+    <div class="hero-index"><span>01</span><span class="index-rule"></span><span>04</span></div>
+    <div class="hero-caption"><span class="caption-dot"></span> AMALFI COAST, ITALY</div>
+  </section>
+
+  <section class="search-section" id="discover" aria-label="Search travel">
+    <div class="search-intro">
+      <p class="section-kicker">A GOOD PLACE TO START</p>
+      <h2>Where to next?</h2>
+    </div>
+    <div class="search-panel">
+      <div class="mode-switch" role="tablist" aria-label="Travel type">
+        <button type="button" role="tab" [attr.aria-selected]="mode() === 'flights'" [class.selected]="mode() === 'flights'" (click)="setMode('flights')">
+          <span aria-hidden="true">✈</span> Flights
+        </button>
+        <button type="button" role="tab" [attr.aria-selected]="mode() === 'stays'" [class.selected]="mode() === 'stays'" (click)="setMode('stays')">
+          <span aria-hidden="true">⌂</span> Stays
+        </button>
+      </div>
+      <div class="search-fields">
+        @if (mode() === 'flights') {
+          <label class="field route-field">
+            <span class="field-label">FROM</span>
+            <input #origin value="New York (JFK)" aria-label="Departure city">
+            <span class="field-note">Your starting point</span>
+          </label>
+          <button class="swap-button" type="button" aria-label="Swap departure and arrival">↔</button>
+        }
+        <label class="field destination-field">
+          <span class="field-label">{{ mode() === 'flights' ? 'TO' : 'DESTINATION' }}</span>
+          <input #destinationInput placeholder="{{ mode() === 'flights' ? 'Anywhere' : 'Where are you going?' }}" aria-label="Destination">
+          <span class="field-note">{{ mode() === 'flights' ? 'Explore somewhere new' : 'City, region or hotel' }}</span>
+        </label>
+        <label class="field date-field">
+          <span class="field-label">{{ mode() === 'flights' ? 'DATES' : 'CHECK IN' }}</span>
+          <input type="date" aria-label="Travel date">
+          <span class="field-note">{{ mode() === 'flights' ? 'When works for you?' : 'Add your dates' }}</span>
+        </label>
+        <label class="field guest-field">
+          <span class="field-label">TRAVELLERS</span>
+          <select aria-label="Number of travellers">
+            <option>1 traveller</option>
+            <option selected>2 travellers</option>
+            <option>3 travellers</option>
+            <option>4 travellers</option>
+          </select>
+          <span class="field-note">{{ mode() === 'flights' ? 'Economy' : '1 room' }}</span>
+        </label>
+        <button class="search-button" type="button" (click)="search(destinationInput.value)">
+          <span aria-hidden="true">⌕</span><span>Search</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="offers-section" id="offers" aria-labelledby="offers-title">
+    <div class="section-heading">
+      <div>
+        <p class="section-kicker">{{ searched() ? 'YOUR NEXT CHAPTER' : 'A LITTLE INSPIRATION' }}</p>
+        <h2 id="offers-title">{{ mode() === 'flights' ? 'Somewhere worth going.' : 'Stay a little longer.' }}</h2>
+      </div>
+      <a class="view-all" href="#offers">See all {{ mode() === 'flights' ? 'destinations' : 'stays' }} <span aria-hidden="true">↗</span></a>
+    </div>
+
+    @if (visibleOffers().length) {
+      <div class="offer-grid">
+        @for (offer of visibleOffers(); track offer.id) {
+          <article class="offer-card">
+            <div class="offer-image-wrap">
+              <img [src]="offer.image" [alt]="offer.title" loading="lazy">
+              @if (offer.badge) { <span class="offer-badge">{{ offer.badge }}</span> }
+              <button class="save-button" type="button" [attr.aria-label]="'Save ' + offer.title">♡</button>
+            </div>
+            <div class="offer-details">
+              <div class="offer-copy">
+                <h3>{{ offer.title }}</h3>
+                <p>{{ offer.subtitle }}</p>
+              </div>
+              <div class="offer-price"><span>FROM</span><strong>${{ offer.price }}</strong><small>{{ mode() === 'flights' ? 'round trip' : 'per night' }}</small></div>
+            </div>
+            <button class="book-button" type="button" (click)="book(offer)">
+              {{ bookedOffer() === offer.id ? 'Added to your trips' : (mode() === 'flights' ? 'Explore flights' : 'Explore stay') }}
+              <span aria-hidden="true">{{ bookedOffer() === offer.id ? '✓' : '→' }}</span>
+            </button>
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="empty-state">
+        <span class="empty-mark" aria-hidden="true">↗</span>
+        <h3>No matches just yet.</h3>
+        <p>Try a nearby city or clear your search to see all our picks.</p>
+        <button type="button" class="clear-search" (click)="search('')">Show all {{ mode() }}</button>
+      </div>
+    }
+  </section>
+
+  <section class="note-band" id="why">
+    <span class="note-number">A NOTE FROM US / 01</span>
+    <p>Travel isn't a checklist.<br><em>It's a feeling you take home.</em></p>
+    <a href="#discover" aria-label="Start discovering">↗</a>
+  </section>
+
+  <footer class="footer">
+    <a class="wordmark footer-mark" href="#top"><span class="brand-mark" aria-hidden="true">e</span><span>elsewhere<span class="wordmark-period">.</span></span></a>
+    <span>Considered journeys, a world away.</span>
+    <span>© 2026 ELSEWHERE TRAVEL</span>
+  </footer>
+
+  @if (toast()) {
+    <div class="toast" role="status"><span aria-hidden="true">✓</span>{{ toast() }}</div>
+  }
+
+  @if (authOpen()) {
+    <div class="modal-scrim" (click)="authOpen.set(false)">
+      <section class="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title" (click)="$event.stopPropagation()">
+        <button class="modal-close" type="button" aria-label="Close sign-in dialog" (click)="authOpen.set(false)">×</button>
+        <span class="brand-mark modal-mark" aria-hidden="true">e</span>
+        <p class="section-kicker">YOUR NEXT CHAPTER</p>
+        <h2 id="auth-title">{{ authMode() === 'login' ? 'Welcome back.' : 'Make room for elsewhere.' }}</h2>
+        <p class="auth-subtitle">{{ authMode() === 'login' ? 'Sign in to pick up where you left off.' : 'Create an account to keep your journeys together.' }}</p>
+        <form class="auth-form" (ngSubmit)="authenticate()">
+          @if (authMode() === 'register') {
+            <label>Your name<input name="name" [(ngModel)]="authName" autocomplete="name" required maxlength="100"></label>
+          }
+          <label>Email address<input name="email" [(ngModel)]="authEmail" type="email" autocomplete="email" required maxlength="254"></label>
+          <label>Password<input name="password" [(ngModel)]="authPassword" type="password" [attr.autocomplete]="authMode() === 'login' ? 'current-password' : 'new-password'" [attr.minlength]="authMode() === 'register' ? 10 : null" required></label>
+          <button class="auth-submit" type="submit">{{ authMode() === 'login' ? 'Sign in' : 'Create account' }} <span aria-hidden="true">→</span></button>
+        </form>
+        <p class="auth-switch">{{ authMode() === 'login' ? 'New around here?' : 'Already have an account?' }}
+          <button type="button" (click)="authMode.set(authMode() === 'login' ? 'register' : 'login')">{{ authMode() === 'login' ? 'Create account' : 'Sign in' }}</button>
+        </p>
+      </section>
+    </div>
+  }
+</main>

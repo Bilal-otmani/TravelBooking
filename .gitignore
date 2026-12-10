@@ -1,0 +1,12 @@
+**/target/
+**/node_modules/
+**/dist/
+.idea/
+.vscode/settings.json
+*.log
+.env
+*.tfstate
+*.tfstate.*
+.terraform/
+terraform.tfvars
+.DS_Store

@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: travelbooking-config
+  labels: { app.kubernetes.io/part-of: travelbooking }
+data:
+  SPRING_PROFILES_ACTIVE: kubernetes
+  SPRING_CLOUD_CONFIG_URI: http://config-server:8888
+  SPRING_JPA_OPEN_IN_VIEW: "false"
+  SPRING_JPA_HIBERNATE_DDL_AUTO: update
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: travelbooking-secrets
+  labels: { app.kubernetes.io/part-of: travelbooking }
+type: Opaque
+stringData:
+  postgres-user: {{ .Values.global.postgresUser | quote }}
+  postgres-password: {{ .Values.global.postgresPassword | quote }}
+  jwt-secret: {{ .Values.global.jwtSecret | quote }}

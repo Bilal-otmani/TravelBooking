@@ -1,0 +1,85 @@
+{{- range $name, $service := .Values.services }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    app.kubernetes.io/name: {{ $name }}
+    app.kubernetes.io/part-of: travelbooking
+spec:
+  replicas: {{ $service.replicas }}
+  selector:
+    matchLabels: { app.kubernetes.io/name: {{ $name }} }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: {{ $name }}, app.kubernetes.io/part-of: travelbooking }
+    spec:
+      containers:
+        - name: {{ $name }}
+          image: "{{ $.Values.global.imageRegistry }}/{{ $name }}:{{ $.Values.global.imageTag }}"
+          imagePullPolicy: {{ $.Values.global.imagePullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ $service.port }}
+          envFrom:
+            - configMapRef: { name: travelbooking-config }
+            - secretRef: { name: travelbooking-secrets }
+          env:
+            - name: SPRING_APPLICATION_NAME
+              value: {{ $name | quote }}
+            - name: SERVER_PORT
+              value: {{ $service.port | quote }}
+            - name: EUREKA_CLIENT_SERVICEURL_DEFAULTZONE
+              value: "http://discovery-server:8761/eureka/"
+            - name: SPRING_DATASOURCE_URL
+              value: "jdbc:postgresql://postgres:5432/{{ if eq $name "user-service" }}userdb{{ else if eq $name "search-service" }}searchdb{{ else if eq $name "booking-service" }}bookingdb{{ else if eq $name "payment-service" }}paymentdb{{ else }}notificationdb{{ end }}"
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom: { secretKeyRef: { name: travelbooking-secrets, key: postgres-user } }
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom: { secretKeyRef: { name: travelbooking-secrets, key: postgres-password } }
+            - name: SPRING_DATA_REDIS_HOST
+              value: redis
+            - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
+              value: kafka:9092
+            - name: JWT_SECRET
+              valueFrom: { secretKeyRef: { name: travelbooking-secrets, key: jwt-secret } }
+          readinessProbe:
+            httpGet: { path: {{ $service.healthPath }}, port: http }
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: {{ $service.healthPath }}, port: http }
+            initialDelaySeconds: 45
+            periodSeconds: 20
+          resources: {{- toYaml $service.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels: { app.kubernetes.io/name: {{ $name }}, app.kubernetes.io/part-of: travelbooking }
+spec:
+  type: ClusterIP
+  selector: { app.kubernetes.io/name: {{ $name }} }
+  ports:
+    - name: http
+      port: {{ $service.port }}
+      targetPort: http
+{{- if and $.Values.autoscaling.enabled (ne $name "discovery-server") (ne $name "config-server") }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ $name }}
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: {{ $name }} }
+  minReplicas: {{ $.Values.autoscaling.minReplicas }}
+  maxReplicas: {{ $.Values.autoscaling.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: {{ $.Values.autoscaling.targetCPUUtilizationPercentage }} }
+{{- end }}
+{{- end }}

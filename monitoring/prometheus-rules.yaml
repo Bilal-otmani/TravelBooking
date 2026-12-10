@@ -1,0 +1,30 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: travelbooking-alerts
+  namespace: monitoring
+  labels:
+    release: prometheus
+spec:
+  groups:
+    - name: travelbooking.availability
+      rules:
+        - alert: TravelBookingPodDown
+          expr: kube_pod_status_ready{namespace="travelbooking",condition="true"} == 0
+          for: 5m
+          labels: { severity: warning }
+          annotations:
+            summary: "A TravelBooking pod is not ready"
+            description: "Pod {{ $labels.pod }} in {{ $labels.namespace }} has not been ready for five minutes."
+        - alert: TravelBookingHighCPU
+          expr: sum(rate(container_cpu_usage_seconds_total{namespace="travelbooking",container!=""}[5m])) by (pod) / sum(kube_pod_container_resource_limits{namespace="travelbooking",resource="cpu"}) by (pod) > 0.85
+          for: 10m
+          labels: { severity: warning }
+          annotations:
+            summary: "TravelBooking pod CPU usage is high"
+        - alert: TravelBookingHighMemory
+          expr: container_memory_working_set_bytes{namespace="travelbooking",container!=""} / kube_pod_container_resource_limits{namespace="travelbooking",resource="memory"} > 0.9
+          for: 10m
+          labels: { severity: warning }
+          annotations:
+            summary: "TravelBooking pod memory usage is high"
