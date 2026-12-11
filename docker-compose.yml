@@ -66,6 +66,7 @@ services:
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-travel}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-change-me-locally}
       SPRING_DATA_REDIS_HOST: redis
+      JWT_SECRET: ${JWT_SECRET:-local-only-change-this-secret-32chars}
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
     depends_on:
       postgres: { condition: service_healthy }
@@ -83,6 +84,7 @@ services:
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-travel}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-change-me-locally}
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      JWT_SECRET: ${JWT_SECRET:-local-only-change-this-secret-32chars}
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
     depends_on:
       postgres: { condition: service_healthy }
@@ -100,6 +102,7 @@ services:
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-travel}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-change-me-locally}
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      JWT_SECRET: ${JWT_SECRET:-local-only-change-this-secret-32chars}
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
     depends_on:
       postgres: { condition: service_healthy }
@@ -117,6 +120,7 @@ services:
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-travel}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-change-me-locally}
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      JWT_SECRET: ${JWT_SECRET:-local-only-change-this-secret-32chars}
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
     depends_on:
       postgres: { condition: service_healthy }

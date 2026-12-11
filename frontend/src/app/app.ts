@@ -1,7 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
-import { HttpHeaders } from '@angular/common/http';
 import { switchMap } from 'rxjs';
 
 type TravelMode = 'flights' | 'stays';
@@ -46,6 +45,7 @@ export class App {
   protected readonly authMode = signal<'login' | 'register'>('login');
   protected readonly accountEmail = signal('');
   private readonly accessToken = signal('');
+  private readonly bookingKeys = new Map<string, string>();
   protected authName = '';
   protected authEmail = '';
   protected authPassword = '';
@@ -153,16 +153,21 @@ export class App {
       this.toast.set('Sign in to continue with your booking.');
       return;
     }
-    const headers = new HttpHeaders({ Authorization: `Bearer ${token}` });
+    const idempotencyKey = this.bookingKeys.get(offer.id) ?? crypto.randomUUID();
+    this.bookingKeys.set(offer.id, idempotencyKey);
+    const headers = new HttpHeaders({
+      Authorization: `Bearer ${token}`,
+      'Idempotency-Key': idempotencyKey,
+    });
     this.http.post<BookingResponse>('/api/bookings', {
       offerId: offer.id,
       type: this.mode() === 'flights' ? 'FLIGHT' : 'STAY',
     }, { headers }).pipe(switchMap((booking) => this.http.post('/api/payments', {
       bookingId: booking.id,
-      amount: booking.totalAmount,
       currency: 'USD',
-    }, { headers }))).subscribe({
+    }, { headers: headers.set('Idempotency-Key', `${idempotencyKey}-payment`) }))).subscribe({
       next: () => {
+        this.bookingKeys.delete(offer.id);
         this.bookedOffer.set(offer.id);
         this.toast.set('Booking created; demo payment simulated.');
         window.setTimeout(() => this.toast.set(''), 4000);

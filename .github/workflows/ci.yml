@@ -1,0 +1,70 @@
+name: TravelBooking CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Set up Chrome
+        id: chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: stable
+
+      - name: Test Spring Boot services
+        run: mvn -B -ntp verify
+
+      - name: Install Angular dependencies
+        run: npm ci --prefix frontend
+
+      - name: Test Angular
+        env:
+          CHROME_BIN: ${{ steps.chrome.outputs.chrome-path }}
+        run: npm run test:ci --prefix frontend
+
+      - name: Build Angular
+        run: npm run build --prefix frontend
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+
+      - name: Lint Helm chart
+        run: helm lint helm/travelbooking
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Check Terraform formatting
+        run: terraform -chdir=terraform/aws fmt -check -recursive
+
+      - name: Initialize Terraform validation
+        run: terraform -chdir=terraform/aws init -backend=false -input=false
+
+      - name: Validate Terraform
+        run: terraform -chdir=terraform/aws validate

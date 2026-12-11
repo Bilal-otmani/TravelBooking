@@ -7,16 +7,25 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Table(name = "notification_events")
+@Getter
+@Setter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class NotificationRecord {
     @Id
-    public UUID id;
-    @Column(nullable = false, columnDefinition = "text")
-    public String event;
+    private UUID id;
+    @Column(nullable = false, length = 4000)
+    private String event;
+    @Column(name = "user_email", nullable = false)
+    private String userEmail;
     @Column(name = "received_at", nullable = false)
-    public Instant receivedAt;
+    private Instant receivedAt;
 
     @PrePersist
     void initialize() {

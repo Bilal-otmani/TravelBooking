@@ -21,6 +21,9 @@ spring:
     type: redis
     redis:
       time-to-live: 5m
+security:
+  public-paths:
+    - /api/search/**
 eureka:
   client:
     service-url:

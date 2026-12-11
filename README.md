@@ -33,6 +33,14 @@ Run the frontend alone during UI work with `npm start --prefix frontend`. From t
 
 Account endpoints are `POST /api/users/register` and `POST /api/users/login`; passwords are hashed with BCrypt and login returns a short-lived JWT. The demo booking screen uses a guest identity and the payment service marks requests as `SIMULATED_SUCCEEDED`; this starter does not charge cards or provide production authorization policies.
 
+## Backend guarantees
+
+Business tables are mapped from JPA entities and managed by Hibernate; there is no checked-in table schema. `database/init.sql` only creates the separate local databases. Each service controls its own persistence model.
+
+Login and registration plus the read-only search catalog are the only anonymous API routes. Other business APIs require `Authorization: Bearer <token>`. Booking creation also requires an `Idempotency-Key`; retries with the same key and payload return the original booking, while reusing it for different input returns `409 Conflict`. Hibernate's `@Version` rejects stale concurrent booking updates. A unique payment per booking and a booking-stable processor idempotency key prevent duplicate payment attempts. The included payment processor is simulated and can be replaced through the `PaymentProcessor` interface.
+
+GitHub Actions runs the Maven verification suite, Angular browser tests and production build, Helm lint, and Terraform format/validation on pushes and pull requests to `main`.
+
 To stop the local stack, run `docker compose down`. To remove local database volumes too, run `docker compose down -v`.
 
 ## AWS deployment

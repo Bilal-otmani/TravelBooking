@@ -20,6 +20,9 @@ spring:
   jackson:
     default-property-inclusion: non_null
 security:
+  public-paths:
+    - /api/users/register
+    - /api/users/login
   jwt:
     secret: ${JWT_SECRET:local-only-change-this-secret-32chars}
 eureka:

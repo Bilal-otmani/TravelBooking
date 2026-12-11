@@ -5,24 +5,29 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Table(name = "travel_offers")
+@Getter
+@Setter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class TravelOfferEntity {
     @Id
-    public String id;
+    private String id;
     @Column(nullable = false)
-    public String type;
+    private String type;
     @Column(nullable = false)
-    public String title;
+    private String title;
     @Column(nullable = false)
-    public String description;
+    private String description;
     @Column(nullable = false, precision = 12, scale = 2)
-    public BigDecimal price;
-    public String originCode;
-    public String destinationCode;
-
-    protected TravelOfferEntity() {}
+    private BigDecimal price;
+    private String originCode;
+    private String destinationCode;
 
     TravelOfferEntity(String id, String type, String title, String description, BigDecimal price,
                       String originCode, String destinationCode) {

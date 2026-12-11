@@ -26,7 +26,7 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         String path = exchange.getRequest().getURI().getPath();
         if (!path.startsWith("/api/") || path.equals("/api/users/login") || path.equals("/api/users/register")
-                || path.equals("/api/search")) {
+            || path.equals("/api/search") || path.startsWith("/api/search/")) {
             return chain.filter(exchange);
         }
 
@@ -36,19 +36,14 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
         }
 
         try {
-            String subject = Jwts.parser()
+                String subject = Jwts.parser()
                     .verifyWith(Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8)))
                     .build()
                     .parseSignedClaims(authorization.substring(7))
                     .getPayload()
                     .getSubject();
-            ServerWebExchange authenticated = exchange.mutate()
-                    .request(exchange.getRequest().mutate().headers(headers -> {
-                        headers.remove("X-User-Email");
-                        headers.set("X-User-Email", subject);
-                    }).build())
-                    .build();
-            return chain.filter(authenticated);
+                    if (subject == null || subject.isBlank()) return reject(exchange);
+                return chain.filter(exchange);
         } catch (JwtException | IllegalArgumentException exception) {
             return reject(exchange);
         }

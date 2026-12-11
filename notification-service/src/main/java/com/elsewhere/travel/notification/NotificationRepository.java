@@ -5,5 +5,5 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface NotificationRepository extends JpaRepository<NotificationRecord, UUID> {
-    List<NotificationRecord> findTop100ByOrderByReceivedAtDesc();
+    List<NotificationRecord> findTop100ByUserEmailIgnoreCaseOrderByReceivedAtDesc(String userEmail);
 }

@@ -1,7 +1,9 @@
 package com.elsewhere.travel.notification;
 
 import java.util.List;
+import java.security.Principal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -15,7 +17,7 @@ public class NotificationController {
     }
 
     @GetMapping
-    public List<NotificationRecord> recent() {
-        return events.recent();
+    public ResponseEntity<List<NotificationRecord>> recent(Principal principal) {
+        return ResponseEntity.ok(events.recentForUser(principal.getName()));
     }
 }
