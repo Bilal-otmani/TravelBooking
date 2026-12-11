@@ -49,7 +49,7 @@
             <input #origin value="New York (JFK)" aria-label="Departure city">
             <span class="field-note">Your starting point</span>
           </label>
-          <button class="swap-button" type="button" aria-label="Swap departure and arrival">↔</button>
+          <button class="swap-button" type="button" aria-label="Swap departure and arrival" (click)="swapRoute(origin, destinationInput)">↔</button>
         }
         <label class="field destination-field">
           <span class="field-label">{{ mode() === 'flights' ? 'TO' : 'DESTINATION' }}</span>
@@ -82,9 +82,14 @@
     <div class="section-heading">
       <div>
         <p class="section-kicker">{{ searched() ? 'YOUR NEXT CHAPTER' : 'A LITTLE INSPIRATION' }}</p>
-        <h2 id="offers-title">{{ mode() === 'flights' ? 'Somewhere worth going.' : 'Stay a little longer.' }}</h2>
+        <h2 id="offers-title">{{ savedOnly() ? 'Saved for later.' : (mode() === 'flights' ? 'Somewhere worth going.' : 'Stay a little longer.') }}</h2>
       </div>
-      <a class="view-all" href="#offers">See all {{ mode() === 'flights' ? 'destinations' : 'stays' }} <span aria-hidden="true">↗</span></a>
+      <div class="offer-view" role="tablist" aria-label="Destination list">
+        <button type="button" role="tab" [attr.aria-selected]="!savedOnly()" [class.active]="!savedOnly()" (click)="showSavedOffers(false)">Explore</button>
+        <button type="button" role="tab" [attr.aria-selected]="savedOnly()" [class.active]="savedOnly()" (click)="showSavedOffers(true)">
+          Saved <span class="saved-count">{{ savedCount() }}</span>
+        </button>
+      </div>
     </div>
 
     @if (visibleOffers().length) {
@@ -94,7 +99,7 @@
             <div class="offer-image-wrap">
               <img [src]="offer.image" [alt]="offer.title" loading="lazy">
               @if (offer.badge) { <span class="offer-badge">{{ offer.badge }}</span> }
-              <button class="save-button" type="button" [attr.aria-label]="'Save ' + offer.title">♡</button>
+              <button class="save-button" type="button" [class.saved]="isSaved(offer.id)" [attr.aria-pressed]="isSaved(offer.id)" [attr.aria-label]="(isSaved(offer.id) ? 'Remove ' : 'Save ') + offer.title" (click)="toggleSaved(offer.id)">{{ isSaved(offer.id) ? '♥' : '♡' }}</button>
             </div>
             <div class="offer-details">
               <div class="offer-copy">
@@ -113,9 +118,9 @@
     } @else {
       <div class="empty-state">
         <span class="empty-mark" aria-hidden="true">↗</span>
-        <h3>No matches just yet.</h3>
-        <p>Try a nearby city or clear your search to see all our picks.</p>
-        <button type="button" class="clear-search" (click)="search('')">Show all {{ mode() }}</button>
+        <h3>{{ savedOnly() ? 'Nothing saved yet.' : 'No matches just yet.' }}</h3>
+        <p>{{ savedOnly() ? 'Tap the heart on a place to keep it close.' : 'Try a nearby city or clear your search to see all our picks.' }}</p>
+        <button type="button" class="clear-search" (click)="savedOnly() ? showSavedOffers(false) : search('')">{{ savedOnly() ? 'Explore destinations' : 'Show all ' + mode() }}</button>
       </div>
     }
   </section>

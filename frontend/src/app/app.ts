@@ -4,6 +4,16 @@ import { FormsModule } from '@angular/forms';
 import { switchMap } from 'rxjs';
 
 type TravelMode = 'flights' | 'stays';
+const savedOffersStorageKey = 'elsewhere.saved-offers';
+
+function readSavedOfferIds(): Set<string> {
+  try {
+    const stored: unknown = JSON.parse(globalThis.localStorage?.getItem(savedOffersStorageKey) ?? '[]');
+    return Array.isArray(stored) ? new Set(stored.filter((id): id is string => typeof id === 'string')) : new Set();
+  } catch {
+    return new Set();
+  }
+}
 
 interface Offer {
   id: string;
@@ -39,6 +49,8 @@ export class App {
   protected readonly mode = signal<TravelMode>('flights');
   protected readonly destination = signal('');
   protected readonly searched = signal(false);
+  protected readonly savedOnly = signal(false);
+  protected readonly savedOfferIds = signal(readSavedOfferIds());
   protected readonly bookedOffer = signal<string | null>(null);
   protected readonly toast = signal('');
   protected readonly authOpen = signal(false);
@@ -110,13 +122,46 @@ export class App {
   protected readonly visibleOffers = computed(() => {
     const type = this.mode();
     const query = this.destination().trim().toLowerCase();
-    return this.catalog().filter((offer) => {
+    const candidates = this.savedOnly()
+      ? this.inspiration.filter((offer) => this.savedOfferIds().has(offer.id))
+      : this.catalog();
+    return candidates.filter((offer) => {
       const matchesMode = offer.type === type;
       const matchesDestination = !this.searched() || !query ||
         `${offer.title} ${offer.subtitle}`.toLowerCase().includes(query);
-      return matchesMode && matchesDestination;
+      const matchesSaved = !this.savedOnly() || this.savedOfferIds().has(offer.id);
+      return matchesMode && matchesDestination && matchesSaved;
     });
   });
+
+  protected readonly savedCount = computed(() => this.savedOfferIds().size);
+
+  protected isSaved(offerId: string): boolean {
+    return this.savedOfferIds().has(offerId);
+  }
+
+  protected toggleSaved(offerId: string): void {
+    const next = new Set(this.savedOfferIds());
+    if (next.has(offerId)) next.delete(offerId);
+    else next.add(offerId);
+    this.savedOfferIds.set(next);
+    try {
+      globalThis.localStorage?.setItem(savedOffersStorageKey, JSON.stringify([...next]));
+    } catch {
+      this.toast.set('Saved for this visit. Browser storage is unavailable.');
+      window.setTimeout(() => this.toast.set(''), 3200);
+    }
+  }
+
+  protected swapRoute(origin: HTMLInputElement, destination: HTMLInputElement): void {
+    const previousOrigin = origin.value;
+    origin.value = destination.value;
+    destination.value = previousOrigin;
+  }
+
+  protected showSavedOffers(showSaved: boolean): void {
+    this.savedOnly.set(showSaved);
+  }
 
   protected setMode(mode: TravelMode): void {
     this.mode.set(mode);
@@ -126,6 +171,7 @@ export class App {
   }
 
   protected search(destination: string): void {
+    this.savedOnly.set(false);
     this.destination.set(destination);
     this.searched.set(true);
     this.bookedOffer.set(null);
